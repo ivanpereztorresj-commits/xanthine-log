@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Xanthine Log</title>
+<meta name="theme-color" content="#f6f4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div><h1>Xanthine Log</h1><p id="clock" class="muted"></p></div>
+  <button id="openSettings" class="ghost">Settings</button>
+</header>
+<main>
+  <section aria-label="In your body now">
+    <h2>In your body now <span class="muted">simulated estimate</span></h2>
+    <div id="tiles" class="tiles"></div>
+  </section>
+
+  <section class="card" id="a1card">
+    <h2>Adenosine A1 receptors blocked</h2>
+    <div class="a1row">
+      <div><div class="big" id="a1now">–</div><div class="muted">now</div></div>
+      <div><div class="big" id="a1bed">–</div><div class="muted" id="bedLabel">at bedtime</div></div>
+      <div><div class="big ref" id="a1ref">–</div><div class="muted">sleep reference</div></div>
+    </div>
+    <p class="muted small" id="a1note"></p>
+  </section>
+
+  <section>
+    <h2>Add what you take</h2>
+    <div id="quick" class="quick"></div>
+  </section>
+
+  <section>
+    <div class="chartsHead">
+      <h2>Over time</h2>
+      <div class="seg" role="group" aria-label="Time range">
+        <button data-range="day">24 h</button><button data-range="two" class="on">48 h</button><button data-range="week">7 days</button>
+      </div>
+    </div>
+    <p class="muted small">Line: median of 200 simulated people. Shade: 90% of them. Dashed after now: forecast. Touch a chart to read it.</p>
+    <div id="charts"></div>
+  </section>
+
+  <section>
+    <h2>Your log</h2>
+    <ul id="log"></ul>
+  </section>
+  <p class="muted small">Educational model, not a measurement and not medical advice.</p>
+</main>
+
+<dialog id="entry">
+  <form method="dialog">
+    <h2 id="entryTitle"></h2>
+    <label>Started at<input type="datetime-local" id="fTime" required></label>
+    <label>Taken over (minutes)<input type="number" id="fMin" min="0" max="720" step="5" inputmode="numeric" required></label>
+    <label><span id="qtyLabel">Amount</span><input type="number" id="fQty" min="0" max="50" step="any" inputmode="decimal" required></label>
+    <div class="two">
+      <label>Caffeine (mg)<input type="number" id="fCaf" min="0" max="2000" step="any" inputmode="decimal" required></label>
+      <label>Theobromine (mg)<input type="number" id="fTb" min="0" max="5000" step="any" inputmode="decimal" required></label>
+    </div>
+    <div class="actions">
+      <button type="button" id="del" class="danger">Delete</button>
+      <span></span>
+      <button type="button" id="cancel" class="ghost">Cancel</button>
+      <button type="submit" id="save" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Settings</h2>
+    <label>Body weight (kg)<input type="number" id="sWeight" min="30" max="250" step="any" inputmode="decimal" required></label>
+    <label>How fast you break down caffeine
+      <select id="sSpeed">
+        <option value="all">Whole population (unknown)</option>
+        <option value="slow">Slow (slowest 25%)</option>
+        <option value="vslow">Very slow (slowest 10%)</option>
+      </select></label>
+    <label>Usual bedtime<input type="time" id="sBed" required></label>
+    <label>Grams of cocoa in one spoon<input type="number" id="sSpoon" min="0.5" max="20" step="any" inputmode="decimal" required></label>
+    <p class="muted small">Your log stays on this phone. Save a backup now and then: clearing the browser's data erases it.</p>
+    <div class="two">
+      <button type="button" id="export" class="ghost">Save backup</button>
+      <label class="filebtn">Load backup<input type="file" id="import" accept=".json,application/json"></label>
+    </div>
+    <div class="actions"><span></span><span></span><button type="button" id="sCancel" class="ghost">Cancel</button><button type="submit" class="primary">Save</button></div>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
