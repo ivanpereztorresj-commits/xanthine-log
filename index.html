@@ -21,13 +21,20 @@
     <div id="tiles" class="tiles"></div>
   </section>
 
+  <section class="card" id="sleepcard">
+    <h2>Tonight's sleep, predicted <span class="muted" id="sleepFor"></span></h2>
+    <table class="stable" id="stable"></table>
+    <p class="muted small" id="sleepNote"></p>
+    <details class="small muted"><summary>How this is calculated</summary>
+      <p><b>From your block:</b> your combined A1 + A2A block at bedtime, divided by the block 4 h after 100 mg of caffeine in an average person, times the average effects in a meta-analysis of 24 studies (Gardiner 2023): 45 min less sleep, 7 points lower efficiency, 9 min longer to fall asleep, 12 min more awake, 11.4 min less deep sleep. It counts every dose, theobromine and your metabolism, but assumes the effect grows in a straight line with block.</p>
+      <p><b>From the paper's equation:</b> the meta-regression for total sleep time, 21.02 − 0.05 × minutes before bed + 0.16 × mg, using only your last caffeine intake in the 24 h before bed (floored at 0). The other measures are scaled by the same fraction of 45 min. The paper found a dose and timing effect only for total sleep time, its text and figure give slightly different numbers, and its doses were 100 mg or more.</p>
+      <p>Studied people had mostly abstained from caffeine first, so tolerance is not included. Not a measurement and not medical advice.</p>
+    </details>
+  </section>
+
   <section class="card" id="a1card">
-    <h2>Adenosine A1 receptors blocked</h2>
-    <div class="a1row">
-      <div><div class="big" id="a1now">–</div><div class="muted">now</div></div>
-      <div><div class="big" id="a1bed">–</div><div class="muted" id="bedLabel">at bedtime</div></div>
-      <div><div class="big ref" id="a1ref">–</div><div class="muted">sleep reference</div></div>
-    </div>
+    <h2>Adenosine receptors blocked</h2>
+    <table id="rtable" class="rtable"></table>
     <p class="muted small" id="a1note"></p>
   </section>
 

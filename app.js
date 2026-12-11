@@ -67,21 +67,52 @@ function draw() {
       <div class="sub">${fmt(at(s.key, now, 'lo'))}–${fmt(at(s.key, now, 'hi'))} mg · ${fmt(at(s.conc, now))} mg/L</div>
       ${gut >= 0.5 ? `<div class="sub">+ ${fmt(gut)} mg still being absorbed</div>` : ''}</div>`;
   }).join('');
-  const bed = nextBedtime(now), bedA1 = at('a1', bed), ref = result.sleepRef;
-  $('#a1now').textContent = at('a1', now).toFixed(1) + '%';
-  $('#a1bed').textContent = bedA1.toFixed(1) + '%';
-  $('#a1ref').textContent = ref.toFixed(1) + '%';
-  $('#bedLabel').textContent = 'at ' + clock(bed);
-  $('#a1note').textContent = (bedA1 >= ref ? 'Bedtime estimate is at or above' : 'Bedtime estimate is below')
-    + ' the sleep reference (the block 4 h after 100 mg of caffeine in an average person). It assumes you take nothing else.';
+  const bed = nextBedtime(now), ref = result.sleepRef;
+  const NAME = { ado: 'Combined', a1: 'A1', a2a: 'A2A' };
+  const row = k => { const b = at(k, bed); return `<tr class="${k}"><th>${NAME[k]}</th><td>${at(k, now).toFixed(1)}%</td>
+    <td class="${b >= ref[k] ? 'over' : ''}">${b.toFixed(1)}%</td><td class="refc">${ref[k].toFixed(1)}%</td></tr>`; };
+  $('#rtable').innerHTML = `<tr><th></th><th>now</th><th>at ${clock(bed)}</th><th>sleep ref.</th></tr>` + row('ado') + row('a1') + row('a2a');
+    $('#a1note').textContent = 'Combined = average of A1 and A2A block. Sleep reference: the block 4 h after 100 mg of caffeine in an average person. Assumes you take nothing else.';
+  drawSleep(now, bed);
   drawCharts(now);
+}
+
+// Average effects of caffeine before bed (Gardiner 2023, Sleep Med Rev 69:101764)
+const SLEEP = [
+  { name: 'Total sleep', avg: -45, unit: 'min' },
+  { name: 'Sleep efficiency', avg: -7, unit: 'pts' },
+  { name: 'Time to fall asleep', avg: 9, unit: 'min' },
+  { name: 'Awake after falling asleep', avg: 12, unit: 'min' },
+  { name: 'Deep sleep', avg: -11.4, unit: 'min' },
+];
+function paperFraction(bed) {
+  // last caffeine intake in the 24 h before bed, timed from the middle of the intake
+  const last = state.entries.filter(e => e.caf > 0 && e.time < bed && e.time > bed - 24 * H)
+    .sort((a, b) => b.time - a.time)[0];
+  if (!last) return { f: 0, last: null };
+  const mins = (bed - (last.time + last.minutes * 30000)) / 60000;
+  const lost = Math.max(0, 21.02 - 0.05 * Math.max(0, mins) + 0.16 * last.caf);
+  return { f: lost / 45, last, mins };
+}
+function drawSleep(now, bed) {
+  const fBlock = at('ado', bed) / result.sleepRef.ado, P = paperFraction(bed);
+  const show = (v, unit) => { const r = Math.round(v * 10) / 10; return (r === 0 ? '0' : (r > 0 ? '+' : '') + r) + ' ' + unit; };
+  $('#sleepFor').textContent = 'bedtime ' + clock(bed);
+  $('#stable').innerHTML = '<tr><th></th><th>From your block</th><th>Paper\'s equation</th></tr>'
+    + SLEEP.map(m => `<tr><th>${m.name}</th><td>${show(m.avg * fBlock, m.unit)}</td><td>${show(m.avg * P.f, m.unit)}</td></tr>`).join('');
+  const caf24 = state.entries.filter(e => e.time < bed && e.time > bed - 24 * H).reduce((s, e) => s + e.caf, 0);
+  $('#sleepNote').textContent = `Change versus a night without caffeine. Your block at bedtime is ${Math.round(100 * fBlock)}% of the 100 mg reference.`
+    + (P.last ? ` The equation uses your last intake (${fmt(P.last.caf)} mg, ${(P.mins / 60).toFixed(1)} h before bed).` : ' No caffeine logged in the 24 h before bed.')
+    + (caf24 < 100 ? ` Your ${fmt(caf24)} mg in that time is below the doses studied (100 mg or more), so both columns are extrapolations.` : '');
 }
 
 let range = 'two';
 const RANGES = { day: [-12, 12], two: [-24, 24], week: [-144, 24] };
 const CHARTS = [
   ...SUBSTANCES.map(s => ({ key: s.key, title: s.name + ' in body', unit: 'mg' })),
+  { key: 'ado', title: 'Adenosine block, combined', unit: '%', ref: true },
   { key: 'a1', title: 'A1 receptors blocked', unit: '%', ref: true },
+  { key: 'a2a', title: 'A2A receptors blocked', unit: '%', ref: true },
   { key: 'tol', title: 'Tolerance, last 14 days', unit: '%', span: [-336, 24] },
 ];
 
@@ -104,9 +135,9 @@ function drawCharts(now) {
       const t = t0 + (t1 - t0) * i / N;
       return { t, mid: at(c.key, t), lo: at(c.key, t, 'lo'), hi: at(c.key, t, 'hi') };
     });
-    let max = Math.max(...pts.map(p => p.hi), c.ref ? result.sleepRef : 0);
-    const floor = { caf: 5, px: 2, tb: 20, tp: 0.2, a1: 2, tol: 2 }[c.key];
-    max = Math.max(max, floor);
+    let max = Math.max(...pts.map(p => p.hi), c.ref ? result.sleepRef[c.key] : 0);
+    const floor = { caf: 5, px: 2, tb: 20, tp: 0.2, a1: 2, a2a: 2, ado: 2, tol: 2 }[c.key];
+    max = Math.max(max, floor) * 1.12;
     const step = niceStep(max), top = Math.ceil(max / step) * step;
     const L = 30, R = 6, T = 8, B = 18;
     const x = t => L + (t - t0) / (t1 - t0) * (W - L - R), y = v => T + (1 - v / top) * (Ht - T - B);
@@ -126,7 +157,9 @@ function drawCharts(now) {
     s += `<path d="${line(pts, 'hi')}${line([...pts].reverse(), 'lo').replace('M', 'L')}Z" fill="var(--${c.key})" opacity=".15"/>`;
     if (past.length) s += `<path d="${line(past, 'mid')}" fill="none" stroke="var(--${c.key})" stroke-width="2"/>`;
     if (future.length) s += `<path d="${line(future, 'mid')}" fill="none" stroke="var(--${c.key})" stroke-width="2" stroke-dasharray="4 3"/>`;
-    if (c.ref) s += `<line x1="${L}" x2="${W - R}" y1="${y(result.sleepRef)}" y2="${y(result.sleepRef)}" stroke="var(--muted)" stroke-dasharray="7 4"/><text x="${W - R}" y="${y(result.sleepRef) - 3}" text-anchor="end">sleep reference</text>`;
+    if (c.ref) { const r = result.sleepRef[c.key], bx = x(nextBedtime(now));
+      s += `<line x1="${L}" x2="${W - R}" y1="${y(r)}" y2="${y(r)}" stroke="var(--muted)" stroke-dasharray="7 4"/><text x="${W - R}" y="${y(r) - 3}" text-anchor="end">sleep reference</text>`;
+      if (bx > L && bx < W - R) s += `<line x1="${bx}" x2="${bx}" y1="${T}" y2="${Ht - B}" stroke="var(--muted)" stroke-dasharray="2 3"/><text x="${bx + 3}" y="${T + 8}">bed</text>`; }
     s += `<line x1="${x(now)}" x2="${x(now)}" y1="${T}" y2="${Ht - B}" stroke="var(--ink)" opacity=".5"/><line class="cross" y1="${T}" y2="${Ht - B}" stroke="var(--ink)" visibility="hidden"/>`;
     svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`);
     svg.innerHTML = s;

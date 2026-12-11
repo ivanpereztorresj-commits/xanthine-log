@@ -47,3 +47,16 @@ input,select{display:block;width:100%;margin-top:4px;font:inherit;color:var(--in
 .filebtn{display:block;color:var(--ink);font-size:16px;margin:0;position:relative}
 .filebtn input{position:absolute;inset:0;opacity:0;margin:0}
 .actions{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;margin-top:8px}
+.rtable{width:100%;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums}
+.rtable th{font-size:12px;font-weight:500;color:var(--muted);padding:2px}
+.rtable tr+tr th{font-size:15px;font-weight:650;color:var(--ink);text-align:left}
+.rtable td{font-size:22px;font-weight:650;padding:4px 2px}
+.rtable td.refc{color:var(--muted)}.rtable td.over{color:var(--danger)}
+:root{--a2a:#00a3c4}@media (prefers-color-scheme:dark){:root{--a2a:#2bb8d6}}
+.rtable tr.ado td{font-size:26px}.rtable tr.ado th{font-size:16px}
+.rtable tr.a1 td,.rtable tr.a2a td{font-size:17px}.rtable tr.a1 th,.rtable tr.a2a th{font-size:13px;color:var(--muted)}
+:root{--ado:#3b3a8c}@media (prefers-color-scheme:dark){:root{--ado:#a9a6f5}}
+.stable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.stable th{text-align:left;font-weight:500;padding:5px 2px}.stable tr:first-child th{font-size:12px;color:var(--muted);text-align:right}
+.stable td{text-align:right;font-weight:650;padding:5px 2px}.stable tr+tr{border-top:1px solid var(--line)}
+details{margin:6px 0}details p{margin:6px 0}summary{cursor:pointer;min-height:32px;display:flex;align-items:center}

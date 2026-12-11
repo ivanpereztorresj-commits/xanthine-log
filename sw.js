@@ -1,5 +1,5 @@
 // Offline support: serve the saved copy, refresh it in the background when online.
-const CACHE = 'xanthine-v1';
+const CACHE = 'xanthine-v4';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'model.js', 'people.js', 'worker.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

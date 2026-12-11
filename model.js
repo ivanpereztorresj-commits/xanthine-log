@@ -4,10 +4,11 @@
   const F_PX = 0.80, F_TB = 0.11, F_TP = 0.037;
   const SCALE = 67 / 10.7;                      // in-vivo scaling (Elmenhorst 2012)
   const KI = { caf: 10.7, px: 10.7, tb: 105, tp: 6.77 };   // human A1 Ki, uM (tb: rat)
+  const KI2 = { caf: 9.56, px: 9.56, tb: 250, tp: 1.71 };  // human A2A Ki, uM (tb: rat, '>250')
   const AVG = { CLc: .124, Vc: .70, CLp: .132, Vp: .59, CLt: .072, Vt: .75,
                 kaC: 2, kaT: 1, kaD: 4, dose: 1, CLtp: .0558, Vtp: .44 };
   const PER_KG = ['CLc', 'Vc', 'CLp', 'Vp', 'CLt', 'Vt', 'CLtp', 'Vtp'];
-  const KEYS = ['caf', 'px', 'tb', 'tp', 'gutCaf', 'gutTb', 'cafL', 'pxL', 'tbL', 'tpL', 'a1', 'tol'];
+  const KEYS = ['caf', 'px', 'tb', 'tp', 'gutCaf', 'gutTb', 'cafL', 'pxL', 'tbL', 'tpL', 'a1', 'a2a', 'ado', 'tol'];
 
   function scalePeople(raw, weight) {
     const p = {};
@@ -59,11 +60,14 @@
         const x = C / MW_CAF * 1000 / (KI.caf * SCALE) + P / MW_DMX * 1000 / (KI.px * SCALE)
                 + T / MW_DMX * 1000 / (KI.tb * SCALE) + X / MW_DMX * 1000 / (KI.tp * SCALE);
         const a1 = x / (1 + x);
+        const y = C / MW_CAF * 1000 / (KI2.caf * SCALE) + P / MW_DMX * 1000 / (KI2.px * SCALE)
+                + T / MW_DMX * 1000 / (KI2.tb * SCALE) + X / MW_DMX * 1000 / (KI2.tp * SCALE);
         if (take) {
           cur.caf[j] = ac[j]; cur.px[j] = ap[j]; cur.tb[j] = at[j]; cur.tp[j] = ax[j];
           cur.gutCaf[j] = gC[j] + gD[j]; cur.gutTb[j] = gT[j];
           cur.cafL[j] = C; cur.pxL[j] = P; cur.tbL[j] = T; cur.tpL[j] = X;
-          cur.a1[j] = a1 * 100; cur.tol[j] = ad[j] * 100;
+          cur.a1[j] = a1 * 100; cur.a2a[j] = y / (1 + y) * 100; cur.ado[j] = (cur.a1[j] + cur.a2a[j]) / 2;  // combined: A1 and A2A, equal weight
+          cur.tol[j] = ad[j] * 100;
         }
         const inC = p.kaC[j] * gC[j] + p.kaD[j] * gD[j];
         const el = p.CLc[j] / p.Vc[j] * ac[j];
@@ -89,7 +93,7 @@
   // Sleep reference: A1 block of an average person 4 h after 100 mg caffeine.
   function sleepReference(weight) {
     const r = simulate(averagePerson(weight), [{ t: 0, kind: 'd', mg: 100 }], { hours: 4, sample: s => s === 80 });
-    return r.series.a1.mid[0];
+    return { a1: r.series.a1.mid[0], a2a: r.series.a2a.mid[0], ado: r.series.ado.mid[0] };
   }
 
   // One log entry -> dose events, sipped evenly (one sip every 5 min) over its duration.
