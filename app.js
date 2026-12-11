@@ -98,14 +98,15 @@ function paperFraction(bed) {
 }
 function drawSleep(now, bed) {
   const fBlock = at('ado', bed) / result.sleepRef.ado, P = paperFraction(bed);
-  const show = (v, unit) => { const r = Math.round(v * 10) / 10; return (r === 0 ? '0' : (r > 0 ? '+' : '') + r) + ' ' + unit; };
+  const fTol = Math.max(0, at('net', bed)) / result.sleepRef.a1;   // tolerance-adjusted A1 effect vs the reference
+  const show = (v, unit) => { const r = Math.round(v * 10) / 10; return ((r === 0 ? '0' : (r > 0 ? '+' : '') + r) + ' ' + unit).trim(); };
   $('#sleepFor').textContent = 'bedtime ' + clock(bed);
-  $('#stable').innerHTML = '<tr><th></th><th>From your block</th><th>Paper\'s equation</th></tr>'
-    + SLEEP.map(m => `<tr><th>${m.name}</th><td>${show(m.avg * fBlock, m.unit)}</td><td>${show(m.avg * P.f, m.unit)}</td></tr>`).join('');
+  $('#stable').innerHTML = '<tr><th></th><th>Block</th><th>Paper</th><th>With tolerance</th></tr>'
+    + SLEEP.map(m => `<tr><th>${m.name} <span class="u">(${m.unit})</span></th><td>${show(m.avg * fBlock, '')}</td><td>${show(m.avg * P.f, '')}</td><td>${show(m.avg * fTol, '')}</td></tr>`).join('');
   const caf24 = state.entries.filter(e => e.time < bed && e.time > bed - 24 * H).reduce((s, e) => s + e.caf, 0);
-  $('#sleepNote').textContent = `Change versus a night without caffeine. Your block at bedtime is ${Math.round(100 * fBlock)}% of the 100 mg reference.`
+  $('#sleepNote').textContent = `Change versus a night without caffeine. Your block at bedtime is ${Math.round(100 * fBlock)}% of the 100 mg reference; after tolerance, ${Math.round(100 * fTol)}%.`
     + (P.last ? ` The equation uses your last intake (${fmt(P.last.caf)} mg, ${(P.mins / 60).toFixed(1)} h before bed).` : ' No caffeine logged in the 24 h before bed.')
-    + (caf24 < 100 ? ` Your ${fmt(caf24)} mg in that time is below the doses studied (100 mg or more), so both columns are extrapolations.` : '');
+    + (caf24 < 100 ? ` Your ${fmt(caf24)} mg in that time is below the doses studied (100 mg or more), so all columns are extrapolations.` : '');
 }
 
 let range = 'two';
@@ -115,6 +116,7 @@ const CHARTS = [
   { key: 'ado', title: 'Adenosine block, combined', unit: '%', ref: true },
   { key: 'a1', title: 'A1 receptors blocked', unit: '%', ref: true },
   { key: 'a2a', title: 'A2A receptors blocked', unit: '%', ref: true },
+  { key: 'net', title: 'Net effect: A1 block − tolerance', unit: 'pts', zero: true },
   { key: 'tol', title: 'Tolerance, last 14 days', unit: '%', span: [-336, 24] },
 ];
 
@@ -126,7 +128,7 @@ function niceStep(max) {
 function drawCharts(now) {
   const box = $('#charts');
   if (!box.children.length) {
-    box.innerHTML = CHARTS.map(c => `<div class="chart" id="c-${c.key}"><div class="head"><b><span class="dot" style="background:var(--${c.key})"></span>${c.title} (${c.unit})</b><span class="read"></span></div><svg></svg>${c.key === 'tol' ? '<p class="muted small" id="tolNote"></p>' : ''}</div>`).join('');
+    box.innerHTML = CHARTS.map(c => `<div class="chart" id="c-${c.key}"><div class="head"><b><span class="dot" style="background:var(--${c.key})"></span>${c.title} (${c.unit})</b><span class="read"></span></div><svg></svg>${c.key === 'tol' ? '<p class="muted small" id="tolNote"></p>' : ''}${c.key === 'net' ? '<p class="muted small">Above 0: caffeine still acting after tolerance. Below 0: withdrawal, when tolerance outweighs the remaining block. Illustrative.</p>' : ''}</div>`).join('');
   }
   for (const c of CHARTS) {
     const el = $('#c-' + c.key), svg = el.querySelector('svg'), W = svg.clientWidth || 320, Ht = 120;
@@ -138,14 +140,15 @@ function drawCharts(now) {
       return { t, mid: at(c.key, t), lo: at(c.key, t, 'lo'), hi: at(c.key, t, 'hi') };
     });
     let max = Math.max(...pts.map(p => p.hi), c.ref ? result.sleepRef[c.key] : 0);
-    const floor = { caf: 5, px: 2, tb: 20, tp: 0.2, a1: 2, a2a: 2, ado: 2, tol: 2 }[c.key];
+    const minV = Math.min(0, ...pts.map(p => p.lo));
+    const floor = { caf: 5, px: 2, tb: 20, tp: 0.2, a1: 2, a2a: 2, ado: 2, tol: 2, net: 2 }[c.key];
     max = Math.max(max, floor) * 1.12;
-    const step = niceStep(max), top = Math.ceil(max / step) * step;
+    const step = niceStep(max - minV * 1.12), top = Math.ceil(max / step) * step, bot = minV < 0 ? Math.floor(minV * 1.12 / step) * step : 0;
     const L = 30, R = 6, T = 8, B = 18;
-    const x = t => L + (t - t0) / (t1 - t0) * (W - L - R), y = v => T + (1 - v / top) * (Ht - T - B);
+    const x = t => L + (t - t0) / (t1 - t0) * (W - L - R), y = v => T + (1 - (v - bot) / (top - bot)) * (Ht - T - B);
     const line = (list, k) => list.map((p, i) => (i ? 'L' : 'M') + x(p.t).toFixed(1) + ' ' + y(p[k]).toFixed(1)).join('');
     let s = '';
-    for (let v = 0; v <= top + step / 2; v += step) {
+    for (let v = bot; v <= top + step / 2; v += step) {
       s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 4}" y="${y(v) + 3}" text-anchor="end">${+v.toFixed(2)}</text>`;
     }
     const hours = (t1 - t0) / H, gap = hours <= 30 ? 6 : hours <= 60 ? 12 : hours <= 200 ? 48 : 96;
@@ -159,6 +162,7 @@ function drawCharts(now) {
     s += `<path d="${line(pts, 'hi')}${line([...pts].reverse(), 'lo').replace('M', 'L')}Z" fill="var(--${c.key})" opacity=".15"/>`;
     if (past.length) s += `<path d="${line(past, 'mid')}" fill="none" stroke="var(--${c.key})" stroke-width="2"/>`;
     if (future.length) s += `<path d="${line(future, 'mid')}" fill="none" stroke="var(--${c.key})" stroke-width="2" stroke-dasharray="4 3"/>`;
+    if (c.zero && bot < 0) s += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" opacity=".6"/>`;
     if (c.ref) { const r = result.sleepRef[c.key], bx = x(nextBedtime(now));
       s += `<line x1="${L}" x2="${W - R}" y1="${y(r)}" y2="${y(r)}" stroke="var(--muted)" stroke-dasharray="7 4"/><text x="${W - R}" y="${y(r) - 3}" text-anchor="end">sleep reference</text>`;
       if (bx > L && bx < W - R) s += `<line x1="${bx}" x2="${bx}" y1="${T}" y2="${Ht - B}" stroke="var(--muted)" stroke-dasharray="2 3"/><text x="${bx + 3}" y="${T + 8}">bed</text>`; }

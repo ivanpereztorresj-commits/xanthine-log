@@ -1,6 +1,6 @@
 // Offline support. Online: always take the newest files (bypassing the browser's HTTP cache),
 // so the page and its scripts never come from different versions. Offline: use the saved copy.
-const CACHE = 'xanthine-v6';
+const CACHE = 'xanthine-v7';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'model.js', 'people.js', 'worker.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(

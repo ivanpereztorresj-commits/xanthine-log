@@ -8,7 +8,7 @@
   const AVG = { CLc: .124, Vc: .70, CLp: .132, Vp: .59, CLt: .072, Vt: .75,
                 kaC: 2, kaT: 1, kaD: 4, dose: 1, CLtp: .0558, Vtp: .44 };
   const PER_KG = ['CLc', 'Vc', 'CLp', 'Vp', 'CLt', 'Vt', 'CLtp', 'Vtp'];
-  const KEYS = ['caf', 'px', 'tb', 'tp', 'gutCaf', 'gutTb', 'cafL', 'pxL', 'tbL', 'tpL', 'a1', 'a2a', 'ado', 'tol'];
+  const KEYS = ['caf', 'px', 'tb', 'tp', 'gutCaf', 'gutTb', 'cafL', 'pxL', 'tbL', 'tpL', 'a1', 'a2a', 'ado', 'tol', 'net'];
 
   function scalePeople(raw, weight) {
     const p = {};
@@ -68,6 +68,7 @@
           cur.cafL[j] = C; cur.pxL[j] = P; cur.tbL[j] = T; cur.tpL[j] = X;
           cur.a1[j] = a1 * 100; cur.a2a[j] = y / (1 + y) * 100; cur.ado[j] = (cur.a1[j] + cur.a2a[j]) / 2;  // combined: A1 and A2A, equal weight
           cur.tol[j] = ad[j] * 100;
+          cur.net[j] = cur.a1[j] - cur.tol[j];   // net effect = A1 block - tolerance (as net_pct in caffeine_model.py)
         }
         const inC = p.kaC[j] * gC[j] + p.kaD[j] * gD[j];
         const el = p.CLc[j] / p.Vc[j] * ac[j];
