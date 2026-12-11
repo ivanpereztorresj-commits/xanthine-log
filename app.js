@@ -1,4 +1,6 @@
 'use strict';
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);   // Object.hasOwn needs iOS 15.4
 const H = 3600000, KEY = 'xanthine-log-v1';
 const $ = s => document.querySelector(s);
 const SUBSTANCES = [
@@ -254,14 +256,22 @@ $('#settings form').onsubmit = () => {
   state.settings = { weight: +$('#sWeight').value, speed: $('#sSpeed').value, bed: $('#sBed').value, spoon: +$('#sSpoon').value };
   store(); drawQuick(); recompute();
 };
-$('#export').onclick = () => {
+$('#export').onclick = async () => {
+  const name = 'xanthine-log-backup.json';
+  const text = JSON.stringify({ entries: state.entries, settings: state.settings }, null, 1);
+  // iPhone: hand the file to the share sheet (Save to Files, AirDrop, mail). Elsewhere: a normal download.
+  const file = typeof File === 'function' ? new File([text], name, { type: 'application/json' }) : null;
+  if (IOS && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ entries: state.entries, settings: state.settings }, null, 1)], { type: 'application/json' }));
-  a.download = 'xanthine-log-backup.json'; a.click();
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 const num = (v, max) => typeof v === 'number' && v >= 0 && v <= max;
-const validEntry = e => e && typeof e.id === 'string' && /^[\w-]{1,40}$/.test(e.id) && Object.hasOwn(ITEMS, e.type)
+const validEntry = e => e && typeof e.id === 'string' && /^[\w-]{1,40}$/.test(e.id) && has(ITEMS, e.type)
   && num(e.time, 1e14) && num(e.minutes, 720) && num(e.qty, 50) && num(e.caf, 2000) && num(e.tb, 5000);
 const validSettings = s => s && num(s.weight, 250) && s.weight >= 30 && ['all', 'slow', 'vslow'].includes(s.speed)
   && /^\d\d:\d\d$/.test(s.bed) && num(s.spoon, 20) && s.spoon > 0;

@@ -39,7 +39,7 @@ button.ghost,.filebtn{background:transparent}button.danger{color:var(--danger);b
 #log li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;cursor:pointer}
 #log .muted{font-size:12px}
 main{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
-dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);width:min(440px,calc(100% - 24px));max-height:92dvh;padding:16px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);width:min(440px,calc(100% - 24px));max-height:92vh;max-height:92dvh;padding:16px}
 dialog::backdrop{background:#0008}dialog h2{margin-top:0;font-size:17px}
 label{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
 input,select{display:block;width:100%;margin-top:4px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px}
@@ -60,3 +60,7 @@ input,select{display:block;width:100%;margin-top:4px;font:inherit;color:var(--in
 .stable th{text-align:left;font-weight:500;padding:5px 2px}.stable tr:first-child th{font-size:12px;color:var(--muted);text-align:right}
 .stable td{text-align:right;font-weight:650;padding:5px 2px}.stable tr+tr{border-top:1px solid var(--line)}
 details{margin:6px 0}details p{margin:6px 0}summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+/* iPhone: no zoom on focus (inputs >= 16px), no text resize on rotate */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input,select,button{font-size:16px}
+.seg button{font-size:13px}
